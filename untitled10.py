@@ -9,22 +9,30 @@ Original file is located at
 
 pip install google-play-scraper
 
+# ============================================
 # INSTALL LIBRARY
-!pip install google-play-scraper transformers torch pandas matplotlib langdetect wordcloud -q
+# ============================================
 
+!pip install google-play-scraper transformers torch pandas matplotlib wordcloud langdetect -q
+
+print("✅ Library berhasil diinstall")
+
+# ============================================
 # IMPORT LIBRARY
+# ============================================
+
 from google_play_scraper import reviews, Sort
 import pandas as pd
 import matplotlib.pyplot as plt
 from transformers import pipeline
-from langdetect import detect
 from wordcloud import WordCloud
+from langdetect import detect
 
-print("Library berhasil diinstall dan diimport")
+print("✅ Library berhasil diimport")
 
-# =========================
-# SCRAPING ULASAN APLIKASI CEK BANSOS
-# =========================
+# ============================================
+# SCRAPING ULASAN GOOGLE PLAY
+# ============================================
 
 APP_ID = "id.go.kemensos.pelaporan"
 
@@ -40,24 +48,28 @@ data = []
 
 for review in result:
     data.append({
-        "userName": review["userName"],
-        "score": review["score"],
+        "username": review["userName"],
+        "rating": review["score"],
         "tanggal": review["at"],
-        "ulasan": review["content"]
+        "ulasan_google_play": review["content"]
     })
 
 df = pd.DataFrame(data)
 
-df.to_csv("ulasan_aplikasi_bansos.csv", index=False)
+# ============================================
+# SIMPAN ULASAN GOOGLE PLAY
+# ============================================
 
-print("Data ulasan berhasil diambil")
+df.to_csv("ulasan_google_play.csv", index=False)
+
+print("✅ Ulasan Google Play berhasil disimpan")
 print(df.head())
 
-# =========================
+# ============================================
 # ANALISIS SENTIMEN
-# =========================
+# ============================================
 
-print("Memuat model sentimen...")
+print("⏳ Memuat model sentimen...")
 
 classifier = pipeline(
     "sentiment-analysis",
@@ -71,135 +83,135 @@ def analisis_sentimen(teks):
     except:
         return "neutral"
 
-df["sentimen"] = df["ulasan"].apply(analisis_sentimen)
+df["hasil_sentimen"] = df["ulasan_google_play"].apply(analisis_sentimen)
 
-print("Analisis sentimen selesai")
+print("✅ Analisis sentimen selesai")
 
-# =========================
+# ============================================
 # DETEKSI BAHASA
-# =========================
+# ============================================
 
 def deteksi_bahasa(teks):
+
     try:
         bahasa = detect(str(teks))
 
         if bahasa == "id":
             return "Indonesia"
+
         elif bahasa == "en":
             return "Inggris"
+
         elif bahasa == "jv":
             return "Jawa"
+
         elif bahasa == "su":
             return "Sunda"
+
         else:
             return "Lainnya"
+
     except:
         return "Tidak Diketahui"
 
-df["bahasa"] = df["ulasan"].apply(deteksi_bahasa)
+df["bahasa"] = df["ulasan_google_play"].apply(deteksi_bahasa)
 
-print("Deteksi bahasa selesai")
+print("✅ Deteksi bahasa selesai")
 
-# =========================
-# DETEKSI TOPIK ULASAN
-# =========================
+# ============================================
+# DETEKSI TOPIK KOMENTAR
+# ============================================
 
 def deteksi_topik(teks):
+
     teks = str(teks).lower()
 
-    if "login" in teks or "masuk" in teks or "daftar" in teks:
-        return "Login/Registrasi"
+    if "login" in teks or "masuk" in teks:
+        return "Login"
 
-    elif "error" in teks or "bug" in teks or "gagal" in teks:
+    elif "error" in teks or "bug" in teks:
         return "Error/Bug"
 
-    elif "nik" in teks or "ktp" in teks or "data" in teks:
-        return "Masalah Data"
+    elif "lemot" in teks or "loading" in teks:
+        return "Performa"
 
-    elif "bansos" in teks or "bantuan" in teks or "penerima" in teks:
+    elif "bansos" in teks or "bantuan" in teks:
         return "Informasi Bansos"
 
-    elif "lemot" in teks or "loading" in teks or "lambat" in teks:
-        return "Performa Aplikasi"
-
-    elif "bagus" in teks or "mantap" in teks or "membantu" in teks:
+    elif "bagus" in teks or "mantap" in teks:
         return "Pujian"
 
     else:
         return "Lainnya"
 
-df["topik_ulasan"] = df["ulasan"].apply(deteksi_topik)
+df["hasil_analisis_lengkap"] = df["ulasan_google_play"].apply(deteksi_topik)
 
-print("Deteksi topik selesai")
+print("✅ Analisis lengkap selesai")
 
-# =========================
+# ============================================
 # SIMPAN HASIL ANALISIS
-# =========================
+# ============================================
 
-df.to_csv("hasil_analisis_aplikasi_bansos.csv", index=False)
+df.to_csv("hasil_analisis_lengkap.csv", index=False)
 
-print("File hasil analisis berhasil disimpan")
+print("✅ File hasil analisis lengkap berhasil disimpan")
 
-# =========================
+# ============================================
 # GRAFIK SENTIMEN
-# =========================
+# ============================================
 
-sentimen_counts = df["sentimen"].value_counts()
+sentimen = df["hasil_sentimen"].value_counts()
 
-plt.figure(figsize=(7, 5))
-sentimen_counts.plot(kind="bar")
-plt.title("Grafik Sentimen Ulasan Aplikasi Cek Bansos")
+plt.figure(figsize=(7,5))
+
+sentimen.plot(kind="bar")
+
+plt.title("Grafik Sentimen")
 plt.xlabel("Sentimen")
-plt.ylabel("Jumlah Ulasan")
-plt.savefig("grafik_sentimen_bansos.png")
+plt.ylabel("Jumlah")
+
+plt.savefig("grafik_sentimen.png")
+
 plt.show()
 
-# =========================
-# GRAFIK TOPIK ULASAN
-# =========================
+print("✅ Grafik sentimen berhasil dibuat")
 
-topik_counts = df["topik_ulasan"].value_counts()
+# ============================================
+# WORDCLOUD ULASAN GOOGLE PLAY
+# ============================================
 
-plt.figure(figsize=(8, 5))
-topik_counts.plot(kind="bar")
-plt.title("Grafik Topik Ulasan Aplikasi Cek Bansos")
-plt.xlabel("Topik")
-plt.ylabel("Jumlah Ulasan")
-plt.xticks(rotation=45)
-plt.savefig("grafik_topik_bansos.png")
-plt.show()
-
-# =========================
-# GRAFIK BAHASA
-# =========================
-
-bahasa_counts = df["bahasa"].value_counts()
-
-plt.figure(figsize=(7, 5))
-bahasa_counts.plot(kind="bar")
-plt.title("Grafik Bahasa Ulasan")
-plt.xlabel("Bahasa")
-plt.ylabel("Jumlah Ulasan")
-plt.savefig("grafik_bahasa_bansos.png")
-plt.show()
-
-# =========================
-# WORDCLOUD
-# =========================
-
-teks_ulasan = " ".join(df["ulasan"].astype(str))
+text = " ".join(df["ulasan_google_play"].astype(str))
 
 wordcloud = WordCloud(
     width=800,
     height=400,
     background_color="white"
-).generate(teks_ulasan)
+).generate(text)
 
-plt.figure(figsize=(10, 5))
+plt.figure(figsize=(10,5))
+
 plt.imshow(wordcloud, interpolation="bilinear")
+
 plt.axis("off")
-plt.title("WordCloud Ulasan Aplikasi Cek Bansos")
-plt.savefig("wordcloud_bansos.png")
+
+plt.title("WordCloud Ulasan Google Play")
+
+plt.savefig("wordcloud_ulasan_google_play.png")
+
 plt.show()
 
-print("Semua proses selesai")
+print("✅ Wordcloud berhasil dibuat")
+
+# ============================================
+# SELESAI
+# ============================================
+
+print("===================================")
+print("✅ SEMUA PROSES BERHASIL")
+print("===================================")
+
+print("File yang dihasilkan:")
+print("1. ulasan_google_play.csv")
+print("2. hasil_analisis_lengkap.csv")
+print("3. grafik_sentimen.png")
+print("4. wordcloud_ulasan_google_play.png")
